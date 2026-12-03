@@ -41,9 +41,17 @@ jobs:
         with:
           aws-region: ${{ inputs.bucket_region }}
           role-to-assume: arn:aws:iam::297794628946:role/repository-backups-openrewrite-github-actions-role
-      - name: Mirror repository to S3
+      - name: Create and verify Git bundle
+        run: |
+          # Checkout only creates a local branch for the triggering ref; the bundle needs all of them.
+          git fetch --update-head-ok --prune origin '+refs/heads/*:refs/heads/*'
+          git bundle create "$RUNNER_TEMP/repo.bundle" --branches --tags
+          # `git bundle verify` does not read the pack, so restore the bundle to prove it is intact.
+          git clone --quiet --mirror "$RUNNER_TEMP/repo.bundle" "$RUNNER_TEMP/verify"
+          git -C "$RUNNER_TEMP/verify" fsck --no-progress
+      - name: Upload Git bundle to S3
         timeout-minutes: 30
         env:
           AWS_ENDPOINT_URL_S3: ${{ inputs.bucket_storage_service_url }}
           MIRROR_TARGET: ${{ secrets.bucket_mirror_target }}/${{ github.repository }}
-        run: aws s3 sync --delete --no-follow-symlinks --no-progress . "s3://$MIRROR_TARGET"
+        run: aws s3 cp --no-progress "$RUNNER_TEMP/repo.bundle" "s3://$MIRROR_TARGET/repo.bundle"

@@ -16,7 +16,7 @@ Reusable workflows: entire jobs that another repository calls with `uses:` from 
 | `publish-gradle.yml` | Release publishing from a tag: `candidate` for `-rc.` tags, `final` otherwise. |
 | `receive-pr-runner.yml` | Runs a Moderne CLI recipe against an incoming pull request and uploads the resulting diff as an artifact. Handles untrusted code, so it gets no secrets. |
 | `comment-pr-runner.yml` | Picks up that artifact from a `workflow_run` and posts the diff back as pull request review suggestions. Has write permissions, so it must not execute untrusted code. |
-| `repository-backup.yml` | Mirrors the repository to an S3-compatible object storage bucket. |
+| `repository-backup.yml` | Backs up the repository's branches and tags as a Git bundle in an S3-compatible object storage bucket. |
 | `stale.yml` | Closes unanswered `question` issues and pull requests without activity for 90 days. |
 
 The pull request pair follows the [preventing pwn requests](https://securitylab.github.com/research/github-actions-preventing-pwn-requests/) pattern: `receive-pr-runner` runs untrusted code without secrets, `comment-pr-runner` holds the write token but only applies a patch.
